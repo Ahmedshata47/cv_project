@@ -6,7 +6,7 @@ import numpy as np
 import streamlit as st
 from PIL import Image
 
-MODEL_URL = "PASTE_YOUR_GITHUB_RELEASE_URL_HERE"
+MODEL_URL = "https://github.com/Ahmedshata47/cv_project/releases/download/v1.0/fer_model.keras"
 MODEL_PATH = "fer_model.keras"
 IMG_SIZE = 300
 CLASSES = ["Anger", "Contempt", "Disgust", "Fear", "Happy", "Neutral", "Sad", "Surprise"]
