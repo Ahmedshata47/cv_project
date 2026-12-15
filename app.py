@@ -23,10 +23,52 @@ st.markdown("""
   header[data-testid="stHeader"], footer, #MainMenu { visibility: hidden; }
   .block-container { padding-top: 2.2rem; padding-bottom: 3rem; max-width: 820px; }
 
-  /* Keep tabs and labels legible even when browser is in dark mode */
-  button[data-baseweb="tab"] p { color: #52525B !important; font-weight: 500; }
-  button[data-baseweb="tab"][aria-selected="true"] p { color: #18181B !important; font-weight: 700; }
-  label[data-testid="stWidgetLabel"] p, div[data-testid="stCheckbox"] p { color: #27272A !important; }
+  /* Tabs: clearly legible even in browser dark mode */
+  button[data-baseweb="tab"] p { color: #52525B !important; font-weight: 500 !important; }
+  button[data-baseweb="tab"][aria-selected="true"] p { color: #18181B !important; font-weight: 700 !important; }
+  div[data-baseweb="tab-highlight"] { background-color: #D94E28 !important; }
+  div[data-baseweb="tab-border"] { background-color: #DED9CE !important; }
+
+  /* Camera input "Take Photo" & "Clear photo" button */
+  div[data-testid="stCameraInput"] button {
+    background-color: #D94E28 !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    font-weight: 600 !important;
+    border-radius: 0 0 8px 8px !important;
+  }
+  div[data-testid="stCameraInput"] button * {
+    color: #FFFFFF !important;
+  }
+  div[data-testid="stCameraInput"] button:hover {
+    background-color: #BF411F !important;
+  }
+
+  /* File uploader dropzone & Browse button */
+  section[data-testid="stFileUploaderDropzone"] {
+    background-color: #EFECE4 !important;
+    border: 1.5px dashed #C7C0B2 !important;
+    color: #18181B !important;
+  }
+  section[data-testid="stFileUploaderDropzone"] span,
+  section[data-testid="stFileUploaderDropzone"] small {
+    color: #3F3F46 !important;
+  }
+  section[data-testid="stFileUploaderDropzone"] button {
+    background-color: #18181B !important;
+    color: #FFFFFF !important;
+    border: none !important;
+  }
+  section[data-testid="stFileUploaderDropzone"] button * {
+    color: #FFFFFF !important;
+  }
+
+  /* Labels & captions */
+  label[data-testid="stWidgetLabel"] p,
+  div[data-testid="stCheckbox"] p,
+  div[data-testid="stCaptionContainer"] p {
+    color: #27272A !important;
+  }
 
   .kicker { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; letter-spacing: 0.14em;
             text-transform: uppercase; color: #71717A; margin-bottom: 0.25rem; }
@@ -133,7 +175,7 @@ if raw_file is not None:
     col_img, col_out = st.columns([1.0, 1.15], gap="large")
 
     with col_img:
-        st.image(display_img, use_container_width=True)
+        st.image(display_img, width="stretch")
         st.caption("Face cropped · 300×300 input" if cropped else "Full frame · 300×300 input")
 
     with col_out:
@@ -164,5 +206,5 @@ if len(st.session_state.history) > 1:
     cols = st.columns(len(st.session_state.history))
     for c, item in zip(cols, st.session_state.history):
         with c:
-            st.image(item["img"], use_container_width=True)
+            st.image(item["img"], width="stretch")
             st.markdown(f'<div class="thumb-cap">{item["label"]} · {item["prob"]*100:.0f}%</div>', unsafe_allow_html=True)
