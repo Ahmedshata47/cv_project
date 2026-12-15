@@ -8,6 +8,8 @@ from PIL import Image
 
 MODEL_URL = "https://github.com/Ahmedshata47/cv_project/releases/download/v1.0/fer_model.keras"
 MODEL_PATH = "fer_model.keras"
+YUNET_URL = "https://huggingface.co/opencv/face_detection_yunet/resolve/main/face_detection_yunet_2023mar.onnx"
+YUNET_PATH = "face_detection_yunet.onnx"
 IMG_SIZE = 300
 CLASSES = ["Anger", "Contempt", "Disgust", "Fear", "Happy", "Neutral", "Sad", "Surprise"]
 
@@ -21,12 +23,17 @@ st.markdown("""
   header[data-testid="stHeader"], footer, #MainMenu { visibility: hidden; }
   .block-container { padding-top: 2.2rem; padding-bottom: 3rem; max-width: 820px; }
 
+  /* Keep tabs and labels legible even when browser is in dark mode */
+  button[data-baseweb="tab"] p { color: #52525B !important; font-weight: 500; }
+  button[data-baseweb="tab"][aria-selected="true"] p { color: #18181B !important; font-weight: 700; }
+  label[data-testid="stWidgetLabel"] p, div[data-testid="stCheckbox"] p { color: #27272A !important; }
+
   .kicker { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; letter-spacing: 0.14em;
             text-transform: uppercase; color: #71717A; margin-bottom: 0.25rem; }
-  .title  { font-size: 2.15rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 0.4rem 0; }
+  .title  { font-size: 2.15rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 0.4rem 0; color: #18181B; }
   .sub    { font-size: 0.95rem; color: #52525B; margin-bottom: 1.6rem; }
 
-  .result-label { font-size: 2.3rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; margin: 0; }
+  .result-label { font-size: 2.3rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; margin: 0; color: #18181B; }
   .result-conf  { font-family: 'IBM Plex Mono', monospace; font-size: 0.95rem; color: #D94E28; font-weight: 600; margin: 0.2rem 0 1.1rem 0; }
 
   .bar-row   { display: flex; align-items: center; margin-bottom: 0.48rem; gap: 0.65rem; }
@@ -52,19 +59,35 @@ def load_model():
     return keras.models.load_model(MODEL_PATH, compile=False)
 
 
+@st.cache_resource
+def load_face_detector():
+    if not os.path.exists(YUNET_PATH):
+        urllib.request.urlretrieve(YUNET_URL, YUNET_PATH)
+    return cv2.FaceDetectorYN.create(YUNET_PATH, "", (320, 320), score_threshold=0.6)
+
+
 def crop_largest_face(pil_img, pad=0.25):
-    rgb = np.array(pil_img)
-    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-    cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
-    faces = cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(48, 48))
-    if len(faces) == 0:
+    try:
+        rgb = np.array(pil_img)
+        bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+        H, W = bgr.shape[:2]
+        small = cv2.resize(bgr, (320, 320))
+        detector = load_face_detector()
+        detector.setInputSize((320, 320))
+        _, faces = detector.detect(small)
+        if faces is None or len(faces) == 0:
+            return pil_img, False
+        face = max(faces, key=lambda f: f[2] * f[3])
+        sx, sy = W / 320.0, H / 320.0
+        x, y, w, h = int(face[0] * sx), int(face[1] * sy), int(face[2] * sx), int(face[3] * sy)
+        dx, dy = int(w * pad), int(h * pad)
+        x1, y1 = max(0, x - dx), max(0, y - dy)
+        x2, y2 = min(W, x + w + dx), min(H, y + h + dy)
+        if x2 <= x1 or y2 <= y1:
+            return pil_img, False
+        return Image.fromarray(rgb[y1:y2, x1:x2]), True
+    except Exception:
         return pil_img, False
-    x, y, w, h = max(faces, key=lambda b: b[2] * b[3])
-    H, W = rgb.shape[:2]
-    dx, dy = int(w * pad), int(h * pad)
-    x1, y1 = max(0, x - dx), max(0, y - dy)
-    x2, y2 = min(W, x + w + dx), min(H, y + h + dy)
-    return Image.fromarray(rgb[y1:y2, x1:x2]), True
 
 
 def predict(model, pil_img):
